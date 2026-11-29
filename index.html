@@ -8,20 +8,19 @@
     <title>THE LAST NIGHT | Juego 3D</title>
 
     <link rel="stylesheet" href="./styles.css">
-
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
 
+    <!-- IMPORTMAP -->
     <script type="importmap">
     {
-            "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-        "@dimforge/rapier3d-compat": "./node_modules/@dimforge/rapier3d-compat/dist/rapier.mjs"
-
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+            "@dimforge/rapier3d-compat": "https://esm.sh/@dimforge/rapier3d-compat@0.12.0"
         }
-         
     }
     </script>
+
 </head>
 
 <body>
@@ -40,10 +39,8 @@
 
             <h1>THE LAST NIGHT</h1>
 
-
             <div class="selection-divider"></div>
 
-            
             <div class="character-options">
 
                 <button
@@ -101,35 +98,35 @@
 
     <!-- INFORMACIÓN DEL JUGADOR -->
 
-<div id="playerTag" hidden></div>
+    <div id="playerTag" hidden></div>
 
-<!-- CONTROLES DE MÚSICA -->
+    <!-- CONTROLES DE MÚSICA -->
 
-<div id="musicControls">
+    <div id="musicControls">
 
-    <button id="musicToggle" type="button">
-        ♫ PAUSAR MÚSICA
-    </button>
-
-    <div class="volume-controls">
-
-        <button id="volumeDown" type="button">
-            −
+        <button id="musicToggle" type="button">
+            ♫ PAUSAR MÚSICA
         </button>
 
-        <span id="musicVolume">50%</span>
+        <div class="volume-controls">
 
-        <button id="volumeUp" type="button">
-            +
-        </button>
+            <button id="volumeDown" type="button">
+                −
+            </button>
+
+            <span id="musicVolume">50%</span>
+
+            <button id="volumeUp" type="button">
+                +
+            </button>
+
+        </div>
 
     </div>
 
-</div>
+    <!-- ESCENARIO 3D -->
 
-<!-- ESCENARIO 3D -->
-
-<script type="module" src="./main.js"></script>
+    <script type="module" src="./main.js"></script>
 
 </body>
 </html>
