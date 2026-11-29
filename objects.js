@@ -206,6 +206,7 @@ export async function createObjects(scene, physicsWorld, RAPIER) {
                         [sofaTexture, seatTexture, woodTexture, grayTexture].forEach(texture => {
                             texture.colorSpace = THREE.SRGBColorSpace;
                             texture.needsUpdate = true;
+                        });
 
                         // Textura exclusiva para los brazos laterales
                         const sideTexture = sofaTexture.clone();
@@ -214,8 +215,6 @@ export async function createObjects(scene, physicsWorld, RAPIER) {
                         sideTexture.wrapT = THREE.RepeatWrapping;
                         sideTexture.repeat.set(2, 2);
                         sideTexture.needsUpdate = true;
-
-                        });
 
                         // Aplicar texturas según el material original
                         model.traverse((child) => {
