@@ -37,6 +37,31 @@ function startAmbientMusic() {
         });
 }
 
+function showGameResult(victory, objectsFound, totalObjects) {
+
+    const screen = document.getElementById('gameResultScreen');
+    const title = document.getElementById('gameResultTitle');
+    const message = document.getElementById('gameResultMessage');
+    const objects = document.getElementById('gameResultObjects');
+
+    if (!screen) return;
+
+    screen.classList.toggle('victory', victory);
+
+    if (victory) {
+        title.textContent = '¡HAS SOBREVIVIDO!';
+        message.textContent = 'Encontraste los cuatro objetos especiales.';
+    } else {
+        title.textContent = 'FIN DE LA PARTIDA';
+        message.textContent = 'Tu cordura llegó a cero.';
+    }
+
+    objects.textContent =
+        `Objetos encontrados: ${objectsFound}/${totalObjects}`;
+
+    screen.hidden = false;
+}
+
 // ==========================================
 // SISTEMA DE EFECTOS DE SONIDO
 // ==========================================
@@ -3583,7 +3608,7 @@ function updateStairs(previousPosition) {
     const stairStartZ = -6.325;
     const stairEndZ = 1.475;
 
-    const stairBottomY = 0;
+    const stairBottomY = 0; 
     const stairTopY = 4.15;
 
     const x = playerRoot.position.x;
