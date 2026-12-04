@@ -275,7 +275,7 @@ document.body.appendChild(renderer.domElement);
 const vrButton = VRButton.createButton(renderer);
 document.body.appendChild(vrButton);
 
-vrButton.style.display = '';
+vrButton.style.display = 'none';
 
 // ==========================================
 // HDRI - BOSQUE NOCTURNO
@@ -1357,14 +1357,6 @@ function finishGame(victory, message) {
         message
     );
 
-    // Mostrar pantalla de resultado en Meta Quest 3
-    if (vrUIPanel) {
-        vrResultData = { victory, message };
-        vrScreenState = 'result';
-        vrUIPanel.visible = renderer.xr.isPresenting;
-        renderVRScreen();
-    }
-
 }
 
 
@@ -2426,146 +2418,6 @@ function updateVRSanityHUD() {
 
 }
 
-// ==========================================
-// PANTALLAS UI EN REALIDAD VIRTUAL (QUEST 3)
-// ==========================================
-
-let vrUIPanel = null;
-let vrUICanvas = null;
-let vrUIContext = null;
-let vrUITexture = null;
-let vrScreenState = 'selection'; // 'selection' | 'instructions' | 'result' | 'hidden'
-let vrResultData = { victory: false, message: '' };
-
-function createVRUIPanel() {
-    vrUICanvas = document.createElement('canvas');
-    vrUICanvas.width = 1024;
-    vrUICanvas.height = 640;
-    vrUIContext = vrUICanvas.getContext('2d');
-
-    vrUITexture = new THREE.CanvasTexture(vrUICanvas);
-    vrUITexture.colorSpace = THREE.SRGBColorSpace;
-
-    const material = new THREE.MeshBasicMaterial({
-        map: vrUITexture,
-        transparent: true,
-        depthTest: false,
-        toneMapped: false,
-        side: THREE.DoubleSide
-    });
-
-    const geometry = new THREE.PlaneGeometry(1.8, 1.125);
-    vrUIPanel = new THREE.Mesh(geometry, material);
-    vrUIPanel.renderOrder = 1000;
-
-    // Posicionar el panel justo frente a la vista del visor
-    vrUIPanel.position.set(0, 0, -1.6);
-    camera.add(vrUIPanel);
-
-    renderVRScreen();
-}
-
-function renderVRScreen() {
-    if (!vrUIContext || !vrUITexture) return;
-
-    const ctx = vrUIContext;
-    const w = vrUICanvas.width;
-    const h = vrUICanvas.height;
-
-    // Fondo oscuro estilo The Last Night
-    ctx.fillStyle = 'rgba(8, 8, 16, 0.94)';
-    ctx.fillRect(0, 0, w, h);
-
-    // Borde exterior
-    ctx.strokeStyle = '#4551f5';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(10, 10, w - 20, h - 20);
-
-    ctx.textAlign = 'center';
-
-    if (vrScreenState === 'selection') {
-        ctx.fillStyle = '#5348b9';
-        ctx.font = 'bold 18px Arial';
-        ctx.fillText('LA OSCURIDAD GUARDA SUS PROPIOS SECRETOS', w / 2, 70);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 54px Arial';
-        ctx.fillText('THE LAST NIGHT', w / 2, 135);
-
-        ctx.fillStyle = '#c6b3d6';
-        ctx.font = '24px Arial';
-        ctx.fillText(`Personaje actual: ${selectedCharacter.toUpperCase()}`, w / 2, 230);
-        ctx.fillText(`Jugador: ${playerName || 'Jugador VR'}`, w / 2, 275);
-
-        // Instrucción de mandos para navegar
-        ctx.fillStyle = '#171522';
-        ctx.fillRect(w / 2 - 260, 340, 520, 65);
-        ctx.strokeStyle = '#757bd1';
-        ctx.strokeRect(w / 2 - 260, 340, 520, 65);
-        ctx.fillStyle = '#d8d5ff';
-        ctx.font = 'bold 20px Arial';
-        ctx.fillText('[BOTÓN X / A] Cambiar Personaje (Mujer / Hombre)', w / 2, 380);
-
-        ctx.fillStyle = '#4846b9';
-        ctx.fillRect(w / 2 - 220, 440, 440, 75);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 24px Arial';
-        ctx.fillText('[GATILLO DERECHO] CONTINUAR →', w / 2, 485);
-
-    } else if (vrScreenState === 'instructions') {
-        ctx.fillStyle = '#7777df';
-        ctx.font = 'bold 20px Arial';
-        ctx.fillText('01 / TU MISIÓN Y CONTROLES QUEST 3', w / 2, 70);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 38px Arial';
-        ctx.fillText('SOBREVIVE Y ENCUENTRA LOS 4 OBJETOS', w / 2, 125);
-
-        ctx.fillStyle = '#b9b6c9';
-        ctx.font = '22px Arial';
-        ctx.fillText('Stick Izquierdo: Moverse y Girar  |  Botón X: Cambiar Cámara', w / 2, 220);
-        ctx.fillText('Botón A: Saltar  |  Botón B: Encender/Apagar Linterna', w / 2, 265);
-        ctx.fillText('Evita mirar directamente a los fantasmas o perderás cordura.', w / 2, 330);
-
-        ctx.fillStyle = '#4846b9';
-        ctx.fillRect(w / 2 - 220, 440, 440, 75);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 24px Arial';
-        ctx.fillText('[GATILLO DERECHO] ENTRAR A LA CASA →', w / 2, 485);
-
-    } else if (vrScreenState === 'result') {
-        ctx.fillStyle = vrResultData.victory ? '#73eaff' : '#d65b68';
-        ctx.font = 'bold 58px Arial';
-        ctx.fillText(
-            vrResultData.victory ? '¡HAS SOBREVIVIDO!' : 'FIN DE LA PARTIDA',
-            w / 2,
-            190
-        );
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '26px Arial';
-        ctx.fillText(vrResultData.message, w / 2, 275);
-
-        ctx.fillStyle = '#c8c4d5';
-        ctx.font = '24px Arial';
-        ctx.fillText(
-            `Objetos encontrados: ${collectedSanityObjects}/${totalSanityObjects}`,
-            w / 2,
-            335
-        );
-
-        ctx.fillStyle = '#10131b';
-        ctx.fillRect(w / 2 - 200, 430, 400, 75);
-        ctx.strokeStyle = '#73eaff';
-        ctx.strokeRect(w / 2 - 200, 430, 400, 75);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 24px Arial';
-        ctx.fillText('[GATILLO DERECHO] VOLVER A JUGAR', w / 2, 475);
-    }
-
-    vrUITexture.needsUpdate = true;
-}
-
 
 
 // ==========================================
@@ -3341,7 +3193,6 @@ const vrTurnSpeed = 1.2;
 let previousVRJump = false;
 let previousVRFlashlight = false;
 let previousVRCamera = false;
-let previousVRTrigger = false;
 
 // Detectar los mandos conectados
 function updateVRControls(delta) {
@@ -3377,43 +3228,6 @@ function updateVRControls(delta) {
             rightController = source;
         }
 
-    }
-
-    // Si estamos en una pantalla de menú dentro de VR
-    if (vrUIPanel && vrScreenState !== 'hidden') {
-        vrUIPanel.visible = true;
-
-        const rightTrigger = rightController?.gamepad?.buttons[0]?.pressed || false;
-        const btnX = leftController?.gamepad?.buttons[4]?.pressed || false;
-        const btnA = rightController?.gamepad?.buttons[4]?.pressed || false;
-
-        // Cambiar personaje en pantalla de selección
-        if (vrScreenState === 'selection' && ((btnX && !previousVRCamera) || (btnA && !previousVRJump))) {
-            selectedCharacter = selectedCharacter === 'mujer' ? 'hombre' : 'mujer';
-            preloadCharacter(selectedCharacter);
-            renderVRScreen();
-        }
-
-        // Avanzar pantalla con el gatillo derecho (Index Trigger)
-        if (rightTrigger && !previousVRTrigger) {
-            if (vrScreenState === 'selection') {
-                vrScreenState = 'instructions';
-                if (characterScreen) characterScreen.hidden = true;
-                renderVRScreen();
-            } else if (vrScreenState === 'instructions') {
-                vrScreenState = 'hidden';
-                vrUIPanel.visible = false;
-                // Disparar el inicio de partida existente
-                if (beginGame) beginGame.click();
-            } else if (vrScreenState === 'result') {
-                window.location.reload();
-            }
-        }
-
-        previousVRTrigger = rightTrigger;
-        previousVRCamera = btnX;
-        previousVRJump = btnA;
-        return; // Evita que el personaje se mueva mientras lee los menús
     }
 
     // ======================================
