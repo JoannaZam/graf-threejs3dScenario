@@ -7,14 +7,14 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { createTrees } from './trees.js';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
 
-
+const BASE_URL = import.meta.env.BASE_URL;
 
 
 // ==========================================
 // MÚSICA AMBIENTAL
 // ==========================================
 
-const ambientMusic = new Audio(`${import.meta.env.BASE_URL}audio/ambient.mp3`);
+const ambientMusic = new Audio(`${import.meta.env?.BASE_URL || '/graf-threejs3dScenario/'}audio/ambient.mp3`);
 
 ambientMusic.loop = true;
 ambientMusic.volume = 0.25;
