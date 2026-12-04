@@ -3583,7 +3583,7 @@ function updateStairs(previousPosition) {
     const stairStartZ = -6.325;
     const stairEndZ = 1.475;
 
-    const stairBottomY = 0; 
+    const stairBottomY = 0;
     const stairTopY = 4.15;
 
     const x = playerRoot.position.x;
