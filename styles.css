@@ -460,3 +460,471 @@ h2 {
     text-align: center;
     color: white;
 }
+
+/* =====================================
+   HUD DE CORDURA, TIEMPO Y OBJETOS
+===================================== */
+
+
+#game-hud {
+    position: fixed !important;
+    top: 20px !important;
+    left: 20px !important;
+    z-index: 999999 !important;
+    display: flex !important;
+    flex-direction: column;
+    gap: 15px;
+    width: 220px;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-shadow: 1px 1px 4px black;
+    background: rgba(0, 0, 0, 0.75);
+    padding: 14px;
+    border-radius: 10px;
+    pointer-events: none;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+
+#sanity-container {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+}
+
+#sanity-bar {
+    width: 100%;
+    height: 12px;
+    background: rgba(0, 0, 0, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+#sanity-fill {
+    width: 100%;
+    height: 100%;
+    background: #65b86b;
+    transition: width 0.3s, background 0.3s;
+}
+
+#sanity-text {
+    font-size: 12px;
+    text-align: right;
+}
+
+#timer {
+    font-size: 28px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+#objects-counter {
+    font-size: 14px;
+    background: rgba(0, 0, 0, 0.55);
+    padding: 8px 12px;
+    border-left: 3px solid #65b86b;
+    width: fit-content;
+}
+
+
+/* ==========================================
+   PANTALLA DE INSTRUCCIONES
+========================================== */
+
+#instructionsScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 25px;
+
+    background:
+        linear-gradient(
+            120deg,
+            rgba(5, 5, 12, 0.97),
+            rgba(10, 8, 20, 0.93)
+        ),
+        url("./assets/fondo-inicio.jpg");
+
+    background-size: cover;
+    background-position: center;
+
+    color: white;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.instructions-container {
+    width: 100%;
+    max-width: 1450px;
+    max-height: 95vh;
+
+    overflow-y: auto;
+
+    padding: 15px 25px;
+}
+
+.instructions-header {
+    text-align: center;
+    margin-bottom: 22px;
+}
+
+.instructions-header h1 {
+    font-size: clamp(30px, 4vw, 48px);
+}
+
+.instructions-subtitle {
+    margin-top: 10px;
+    color: #928cbd;
+    font-size: 10px;
+    letter-spacing: 4px;
+}
+
+.section-kicker {
+    display: block;
+    margin-bottom: 15px;
+
+    color: #7777df;
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 3px;
+}
+
+/* CONTENIDO PRINCIPAL */
+
+.instructions-content {
+    display: grid;
+    grid-template-columns: 0.85fr 1.5fr;
+    gap: 25px;
+    align-items: stretch;
+}
+
+/* MISIÓN */
+
+.mission-panel,
+.control-panel {
+    background: rgba(18, 17, 29, 0.88);
+
+    border: 1px solid rgba(100, 95, 160, 0.3);
+    border-radius: 10px;
+
+    padding: 24px;
+}
+
+.mission-panel h2 {
+    color: white;
+    font-size: 19px;
+    line-height: 1.5;
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+}
+
+.mission-panel > p {
+    color: #b9b6c9;
+    font-size: 13px;
+    line-height: 1.9;
+    margin-bottom: 14px;
+}
+
+.mission-objective {
+    margin-top: 25px;
+    padding: 17px;
+
+    background: rgba(55, 48, 115, 0.2);
+
+    border-left: 3px solid #6665d9;
+}
+
+.mission-objective span {
+    display: block;
+    color: #8f8ce9;
+    font-size: 9px;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+}
+
+.mission-objective strong {
+    color: white;
+    font-size: 12px;
+    line-height: 1.7;
+    letter-spacing: 1px;
+}
+
+/* CONTROLES */
+
+.controls-area {
+    min-width: 0;
+}
+
+.controls-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.control-panel {
+    padding: 20px;
+}
+
+.control-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    margin-bottom: 22px;
+    padding-bottom: 15px;
+
+    border-bottom: 1px solid rgba(120, 115, 170, 0.25);
+}
+
+.control-icon {
+    font-size: 27px;
+    color: #8985f0;
+}
+
+.control-heading h2 {
+    margin: 0 0 5px;
+    color: white;
+    font-size: 14px;
+    letter-spacing: 2px;
+}
+
+.control-heading p {
+    color: #77738d;
+    font-size: 9px;
+    letter-spacing: 2px;
+}
+
+.control-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+
+    min-height: 42px;
+
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.key {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+
+    min-width: 65px;
+    padding: 7px 9px;
+
+    background: #27243a;
+    border: 1px solid #514c76;
+    border-radius: 5px;
+
+    color: #d8d5ff;
+
+    font-size: 10px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.key-description {
+    color: #c2bfd0;
+    font-size: 11px;
+    text-align: right;
+}
+
+.vr-note {
+    margin-top: 17px;
+    padding: 12px;
+
+    background: rgba(55, 48, 115, 0.2);
+    border-radius: 6px;
+
+    color: #aaa6c2;
+    font-size: 10px;
+    line-height: 1.7;
+}
+
+.vr-note span {
+    color: #9691ff;
+    font-weight: bold;
+    margin-right: 8px;
+}
+
+/* BOTONES INFERIORES */
+
+.instructions-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+
+    margin-top: 23px;
+}
+
+.instructions-footer button {
+    min-height: 47px;
+    padding: 0 25px;
+
+    border-radius: 6px;
+    cursor: pointer;
+
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 2px;
+
+    transition: 0.25s ease;
+}
+
+.secondary-button {
+    background: #171522;
+    border: 1px solid #514b68;
+    color: #c1bed1;
+}
+
+.secondary-button:hover {
+    background: #29253d;
+}
+
+.primary-button {
+    background: linear-gradient(110deg, #4846b9, #160a57);
+    border: 1px solid #7775dc;
+    color: white;
+}
+
+.primary-button:hover {
+    background: #3935a5;
+    box-shadow: 0 0 20px rgba(77, 69, 210, 0.35);
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 950px) {
+
+    #instructionsScreen {
+        padding: 10px;
+    }
+
+    .instructions-container {
+        padding: 10px;
+    }
+
+    .instructions-content {
+        grid-template-columns: 1fr;
+    }
+
+    .mission-panel {
+        padding: 18px;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .controls-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .instructions-header h1 {
+        letter-spacing: 4px;
+    }
+
+    .instructions-footer button {
+        padding: 0 12px;
+        font-size: 9px;
+    }
+
+}
+
+
+.vr-controls {
+    width: 100%;
+    text-align: center;
+}
+
+.vr-controller-group {
+    margin: 18px 0;
+    padding: 18px;
+    border: 1px solid rgba(150, 100, 255, 0.35);
+    border-radius: 12px;
+    background: rgba(15, 12, 28, 0.75);
+}
+
+.vr-controller-group h4 {
+    color: #b99aff;
+    margin-bottom: 14px;
+    letter-spacing: 2px;
+}
+
+.control-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.control-item strong {
+    color: #ffffff;
+}
+
+.control-item span {
+    color: #c8c4d5;
+}
+
+.vr-note {
+    color: #aaa4bd;
+    margin-top: 16px;
+}
+
+
+/* ==========================================
+   CRÉDITOS DEL EQUIPO
+========================================== */
+
+.game-credits {
+    position: absolute;
+    bottom: 22px;
+    left: 25px;
+
+    padding: 13px 22px;
+    min-width: 210px;
+
+    background: rgba(10, 10, 15, 0.62);
+    border: 1px solid rgba(180, 170, 200, 0.18);
+    border-radius: 5px;
+
+    color: #d0cbd5;
+    font-size: 11px;
+    line-height: 1.5;
+    letter-spacing: 0.7px;
+
+    backdrop-filter: blur(5px);
+    z-index: 20;
+}
+
+.game-credits p {
+    margin: 2px 0;
+}
+
+.credits-title,
+.teacher-label {
+    color: #a99abb;
+    font-size: 9px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    margin-bottom: 6px !important;
+}
+
+.credits-divider {
+    height: 1px;
+    background: rgba(180, 170, 200, 0.2);
+    margin: 9px 0;
+}

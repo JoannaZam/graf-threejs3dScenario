@@ -5,6 +5,8 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { createObjects } from './objects.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { createTrees } from './trees.js';
+import { VRButton } from 'three/addons/webxr/VRButton.js';
+
 
 
 
@@ -12,7 +14,7 @@ import { createTrees } from './trees.js';
 // MÚSICA AMBIENTAL
 // ==========================================
 
-const ambientMusic = new Audio('./audio/ambient.mp3');
+const ambientMusic = new Audio(`${import.meta.env.BASE_URL}audio/ambient.mp3`);
 
 ambientMusic.loop = true;
 ambientMusic.volume = 0.25;
@@ -33,6 +35,66 @@ function startAmbientMusic() {
         .catch(error => {
             console.warn('No se pudo iniciar la música:', error);
         });
+}
+
+// ==========================================
+// SISTEMA DE EFECTOS DE SONIDO
+// ==========================================
+
+const soundEffects = {
+    ghost1: new Audio(`${import.meta.env.BASE_URL}audio/fantasma_1.mp3`),
+    ghost2: new Audio(`${import.meta.env.BASE_URL}audio/fantasma_2.mp3`),
+    ghost3: new Audio(`${import.meta.env.BASE_URL}audio/fantasma_3.mp3`),
+};
+
+// Volúmenes individuales
+soundEffects.ghost1.volume = 0.30;
+soundEffects.ghost2.volume = 0.30;
+soundEffects.ghost3.volume = 0.30;
+
+// Precargar sonidos
+Object.values(soundEffects).forEach(sound => {
+    sound.preload = 'auto';
+});
+
+// Reproducir efectos individuales
+function playEffect(name) {
+
+    const sound = soundEffects[name];
+
+    if (!sound) return Promise.resolve(false);
+
+    sound.currentTime = 0;
+
+    return sound.play()
+        .then(() => {
+            console.log(`Sonido reproduciéndose: ${name}`);
+            return true;
+        })
+        .catch(error => {
+            console.warn(`No se pudo reproducir ${name}:`, error);
+            return false;
+        });
+
+}
+
+// Cada fantasma tiene un sonido exclusivo
+function playGhostSound(index) {
+
+    const soundNames = {
+        0: 'ghost1',
+        1: 'ghost2',
+        2: 'ghost3'
+    };
+
+    const soundName = soundNames[index];
+
+    if (!soundName) {
+        return Promise.resolve(false);
+    }
+
+    return playEffect(soundName);
+
 }
 
 // ==========================================
@@ -152,7 +214,7 @@ scene.background = new THREE.Color(0x08080e);
 // NIEBLA GRIS CLARA
 // ==========================================
 
-const fogColor = new THREE.Color(0xbfc1bd);
+const fogColor = new THREE.Color(0x242630);
 
 scene.fog = new THREE.Fog(
     fogColor,
@@ -169,14 +231,34 @@ const camera = new THREE.PerspectiveCamera(
 
 camera.position.set(0, 2, -4);
 
+// GRUPO PARA ACOMPAÑAR AL JUGADOR EN VR
+const vrCameraRig = new THREE.Group();
+vrCameraRig.name = 'VRCameraRig';
+vrCameraRig.add(camera);
+scene.add(vrCameraRig);
+
+
 const renderer = new THREE.WebGLRenderer({
     antialias: true
 });
 
 renderer.setSize(window.innerWidth, window.innerHeight);
+
 renderer.setPixelRatio(
     Math.min(window.devicePixelRatio, 1.5)
 );
+
+// ==========================================
+// CONFIGURACIÓN WEBXR - META QUEST 3
+// ==========================================
+
+renderer.xr.enabled = true;
+
+renderer.xr.setReferenceSpaceType('local-floor');
+
+// ==========================================
+// CONFIGURACIÓN GRÁFICA
+// ==========================================
 
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -186,6 +268,15 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1;
 
 document.body.appendChild(renderer.domElement);
+
+// ==========================================
+// BOTÓN DE REALIDAD VIRTUAL
+// ==========================================
+const vrButton = VRButton.createButton(renderer);
+document.body.appendChild(vrButton);
+
+vrButton.style.display = 'none';
+
 // ==========================================
 // HDRI - BOSQUE NOCTURNO
 // ==========================================
@@ -193,7 +284,7 @@ document.body.appendChild(renderer.domElement);
 const rgbeLoader = new RGBELoader();
 
 rgbeLoader.load(
-    './models/hdr/forest_grove_4k.hdr',
+    `${import.meta.env.BASE_URL}models/hdr/forest_grove_4k.hdr`,
 
     (texture) => {
 
@@ -542,14 +633,21 @@ console.log('Colisiones de la casa:', houseColliders.length);
     canvas.addEventListener('pointerup', releaseObject);
     canvas.addEventListener('pointercancel', releaseObject);
 
+
 // ==========================================
-// ILUMINACIÓN
+// ILUMINACIÓN - AMBIENTE DE TERROR
 // ==========================================
 
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
+const ambientLight = new THREE.AmbientLight(
+    0xffffff,
+    0.025
+);
 scene.add(ambientLight);
 
-const mainLight = new THREE.DirectionalLight(0xffffff, 1.8);
+const mainLight = new THREE.DirectionalLight(
+    0x8990a8,
+    0.05
+);
 
 mainLight.position.set(5, 10, 5);
 mainLight.castShadow = true;
@@ -557,10 +655,95 @@ mainLight.shadow.mapSize.set(2048, 2048);
 
 scene.add(mainLight);
 
-const purpleLight = new THREE.PointLight(0x853cff, 8, 25);
+const purpleLight = new THREE.PointLight(
+    0x853cff,
+    0.04,
+    12
+);
 
 purpleLight.position.set(-4, 5, -4);
 scene.add(purpleLight);
+
+
+// ==========================================
+// LINTERNA DEL JUGADOR
+// ==========================================
+
+const flashlight = new THREE.SpotLight(
+    0xfff1d6,
+    45,
+    22,
+    0.42,
+    0.45,
+    2
+);
+
+flashlight.visible = true;
+flashlight.castShadow = false;
+
+const flashlightTarget = new THREE.Object3D();
+
+scene.add(flashlight);
+scene.add(flashlightTarget);
+
+flashlight.target = flashlightTarget;
+
+let flashlightOn = true;
+
+// ==========================================
+// ENCENDER Y APAGAR LINTERNA
+// ==========================================
+
+function toggleFlashlight() {
+
+    flashlightOn = !flashlightOn;
+
+    flashlight.visible = flashlightOn;
+
+    showStatus(
+        flashlightOn
+            ? 'Linterna encendida'
+            : 'Linterna apagada'
+    );
+
+}
+
+const flashlightDirection = new THREE.Vector3();
+
+function updateFlashlight() {
+
+    if (!playerRoot) return;
+
+    // Actualizar matrices de cámara y personaje.
+    camera.updateMatrixWorld(true);
+    playerRoot.updateMatrixWorld(true);
+
+    // Obtener la posición y dirección de la cámara.
+    const cameraPosition = new THREE.Vector3();
+    camera.getWorldPosition(cameraPosition);
+
+    camera.getWorldDirection(flashlightDirection);
+
+    if (renderer.xr.isPresenting) {
+
+        // En VR, la linterna sigue la cabeza.
+        flashlight.position.copy(cameraPosition);
+
+    } else {
+
+        // En computadora, se mantiene a la altura
+        // de la cabeza del personaje.
+        flashlight.position.copy(playerRoot.position);
+        flashlight.position.y += characterHeight * 0.82;
+
+    }
+
+    // Orientar la luz hacia donde mira la cámara.
+    flashlightTarget.position
+        .copy(flashlight.position)
+        .addScaledVector(flashlightDirection, 10);
+
+}
 
 // ==========================================
 // TEXTURA PROCEDURAL - TIERRA DE BOSQUE
@@ -741,7 +924,7 @@ function preloadCharacter(name) {
         characterPreloadPromises[name] = new Promise((resolve, reject) => {
 
             loader.load(
-                `models/characters/${name}.fbx`,
+                `${import.meta.env.BASE_URL}models/characters/${name}.fbx`,
 
                 (fbx) => {
                     preloadedCharacters[name] = fbx;
@@ -830,7 +1013,7 @@ const jumpForce = 7;
 
 const moveSpeed = 3;
 const runSpeed = 6;
-const rotationSpeed = 2.5;
+const rotationSpeed = 1.2;
 
 const keys = {};
 
@@ -865,73 +1048,13 @@ const cameraDistance = 1.8;
 const cameraHeight = 1.25;
 const cameraLookHeight = 1.05;
 
-// ==========================================
-// CÁMARA ACTUALIZADA
-// ==========================================
+// Suavizado de cámara
+const cameraSmoothFactor = 3.5;
 
+const cameraSmoothPosition = new THREE.Vector3();
+const cameraSmoothTarget = new THREE.Vector3();
 
-function updateCamera() {
-    if (!playerRoot || !character) return;
-
-    const playerPosition = playerRoot.position.clone();
-
-    const playerQuaternion = new THREE.Quaternion();
-    playerRoot.getWorldQuaternion(playerQuaternion);
-
-    if (cameraMode === 'third') {
-
-        character.visible = true;
-
-        const target = playerPosition.clone();
-        target.y += cameraLookHeight;
-
-        const offset = new THREE.Vector3(
-            0,
-            cameraHeight,
-            -cameraDistance
-        );
-
-        offset.applyQuaternion(playerQuaternion);
-
-        const desiredPosition = playerPosition.clone().add(offset);
-
-        const direction = new THREE.Vector3()
-            .subVectors(desiredPosition, target)
-            .normalize();
-
-        const desiredDistance = target.distanceTo(desiredPosition);
-
-        const safeDistance = getCameraSafeDistance(
-            target,
-            direction,
-            desiredDistance
-        );
-
-        const finalPosition = target.clone().addScaledVector(
-            direction,
-            safeDistance
-        );
-
-        camera.position.copy(finalPosition);
-        camera.lookAt(target);
-
-    } else {
-
-        character.visible = false;
-
-        const eyePosition = playerPosition.clone();
-        eyePosition.y += characterHeight * 0.88;
-
-        const forward = new THREE.Vector3(0, 0, 1);
-        forward.applyQuaternion(playerQuaternion);
-
-        camera.position.copy(eyePosition);
-        camera.lookAt(
-            eyePosition.clone().addScaledVector(forward, 5)
-        );
-    }
-}
-
+let cameraInitialized = false;
 
 // ==========================================
 // COLISIÓN DE CÁMARA
@@ -976,11 +1099,1330 @@ function getCameraSafeDistance(origin, direction, maxDistance) {
 }
 
 
+
+
 // ==========================================
-// INICIAR JUEGO
+// SISTEMA DE 3 FANTASMAS CON IMÁGENES ANIMADAS
+// ==========================================
+
+const ghost = new THREE.Group();
+
+ghost.name = 'ParanormalGhost';
+ghost.visible = false;
+
+scene.add(ghost);
+
+// Rutas de las imágenes
+const ghostImages = [
+    'assets/ghosts/fantasma_1.png',
+    'assets/ghosts/fantasma_2.png',
+    'assets/ghosts/fantasma_3.png'
+];
+
+const ghostModels = [];
+
+const ghostTextureLoader = new THREE.TextureLoader();
+
+let loadedGhosts = 0;
+
+// Cargar las tres imágenes
+ghostImages.forEach((path, index) => {
+
+    ghostTextureLoader.load(
+        `${import.meta.env.BASE_URL}${path}`,
+
+        (texture) => {
+
+            texture.colorSpace = THREE.SRGBColorSpace;
+
+            const material = new THREE.MeshBasicMaterial({
+                map: texture,
+                color: 0xb5b1c0,
+                transparent: true,
+                opacity: 0,
+                side: THREE.DoubleSide,
+                depthTest: true,
+                depthWrite: false,
+                alphaTest: 0.01
+            });
+
+            // Plano que mostrará la imagen
+            const geometry = new THREE.PlaneGeometry(1, 1);
+
+            const ghostMesh = new THREE.Mesh(
+                geometry,
+                material
+            );
+
+            // Mantener proporción de la imagen
+            const aspectRatio =
+                texture.image.width / texture.image.height;
+
+            const height = 2.2;
+            const width = height * aspectRatio;
+
+            ghostMesh.scale.set(width, height, 1);
+
+            // Centrar el fantasma desde los pies
+            ghostMesh.position.y = height / 2;
+
+            ghostMesh.visible = false;
+
+            ghost.add(ghostMesh);
+
+            ghostModels[index] = ghostMesh;
+
+            loadedGhosts++;
+
+            console.log(`Imagen del fantasma ${index + 1} cargada`);
+
+        },
+
+        undefined,
+
+        (error) => {
+            console.error(`Error cargando ${path}:`, error);
+        }
+
+    );
+
+});
+
+// ==========================================
+// SISTEMA DE CORDURA Y TIEMPO
+// ==========================================
+
+let sanity = 100;
+const maxSanity = 100;
+let gameTime = 0;
+const totalGameTime = 300; // 5 minutos
+let collectedSanityObjects = 0;
+const totalSanityObjects = 4;
+let gameFinished = false;
+
+// ==========================================
+// HUD DEL JUEGO
+// ==========================================
+
+function createGameHUD() {
+
+    const hud = document.createElement('div');
+    hud.id = 'game-hud';
+    // Posición y visibilidad del HUD
+    hud.style.cssText = `
+        position: fixed !important;
+        top: 20px !important;
+        left: 20px !important;
+        z-index: 999999 !important;
+        display: flex !important;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px;
+        background: rgba(0, 0, 0, 0.75);
+        color: white;
+        font-family: Arial, sans-serif;
+        font-size: 16px;
+        border-radius: 10px;
+        min-width: 190px;
+        pointer-events: none;
+    `;
+
+    hud.innerHTML = `
+        <div id="sanity-container">
+            <span>Cordura</span>
+            <div id="sanity-bar">
+                <div id="sanity-fill"></div>
+            </div>
+            <span id="sanity-text">100%</span>
+        </div>
+
+        <div id="timer">05:00</div>
+
+        <div id="objects-counter">Objetos: 0/4</div>
+    `;
+
+    document.body.appendChild(hud);
+
+    return hud;
+}
+
+// ==========================================
+// ACTUALIZAR HUD DE CORDURA Y OBJETOS
+// ==========================================
+
+function updateSanityHUD() {
+
+    const sanityFill = document.getElementById('sanity-fill');
+    const sanityText = document.getElementById('sanity-text');
+    const objectsCounter = document.getElementById('objects-counter');
+
+    if (sanityFill) {
+        sanityFill.style.width = `${sanity}%`;
+    }
+
+    if (sanityText) {
+        sanityText.textContent = `${Math.round(sanity)}%`;
+    }
+
+    if (objectsCounter) {
+        objectsCounter.textContent =
+            `Objetos: ${collectedSanityObjects}/${totalSanityObjects}`;
+    }
+
+    updateVRSanityHUD();
+
+}
+
+
+// ==========================================
+// MOSTRAR RESULTADO DE LA PARTIDA
+// ==========================================
+
+function finishGame(victory, message) {
+
+    if (vrSanityHUD) {
+        vrSanityHUD.visible = false;
+    }
+
+    if (gameFinished) return;
+
+    gameFinished = true;
+
+    ghost.visible = false;
+    ghostActive = false;
+
+    const overlay = document.createElement('div');
+
+    overlay.id = 'game-result';
+
+    overlay.style.cssText = `
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 18px;
+        background: rgba(0, 0, 0, 0.88);
+        color: white;
+        font-family: Arial, sans-serif;
+        text-align: center;
+    `;
+
+    const heading = document.createElement('h1');
+
+    heading.textContent = victory
+        ? '¡HAS SOBREVIVIDO!'
+        : 'FIN DE LA PARTIDA';
+
+    heading.style.color = victory ? '#73eaff' : '#d65b68';
+
+    const description = document.createElement('p');
+    description.textContent = message;
+
+    const score = document.createElement('p');
+    score.textContent =
+        `Objetos encontrados: ${collectedSanityObjects}/${totalSanityObjects}`;
+
+    const restartButton = document.createElement('button');
+
+    restartButton.textContent = 'VOLVER A JUGAR';
+
+    restartButton.style.cssText = `
+        padding: 13px 28px;
+        border: 1px solid #73eaff;
+        background: #10131b;
+        color: white;
+        font-size: 15px;
+        cursor: pointer;
+        border-radius: 5px;
+    `;
+
+    restartButton.addEventListener('click', () => {
+        window.location.reload();
+    });
+
+    overlay.append(
+        heading,
+        description,
+        score,
+        restartButton
+    );
+
+    document.body.appendChild(overlay);
+
+    console.log(
+        victory ? 'Partida ganada' : 'Partida perdida',
+        message
+    );
+
+}
+
+
+// ==========================================
+// TEMPORIZADOR Y CONDICIONES DE PARTIDA
+// ==========================================
+
+function updateGameSystems(delta) {
+
+    if (!gameStarted || gameFinished || !playerRoot) return;
+
+    gameTime += delta;
+
+    const remainingTime = Math.max(
+        0,
+        totalGameTime - gameTime
+    );
+
+    const minutes = Math.floor(remainingTime / 60);
+    const seconds = Math.floor(remainingTime % 60);
+
+    const timer = document.getElementById('timer');
+
+    if (timer) {
+
+        timer.textContent =
+            `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+    }
+
+    // Victoria: encontrar los cuatro objetos
+    if (collectedSanityObjects >= totalSanityObjects) {
+
+        finishGame(
+            true,
+            'Encontraste los cuatro objetos especiales.'
+        );
+
+        return;
+
+    }
+
+    // Derrota: cordura agotada
+    if (sanity <= 0) {
+
+        finishGame(
+            false,
+            'Tu cordura llegó a cero.'
+        );
+
+        return;
+
+    }
+
+    // Derrota: tiempo agotado
+    if (remainingTime <= 0) {
+
+        finishGame(
+            false,
+            'Se terminó el tiempo y no encontraste todos los objetos.'
+        );
+
+    }
+
+}
+
+
+// ==========================================
+// OBJETOS ESPECIALES DE CORDURA
+// ==========================================
+
+let gameStarted = false;
+let sanityObjects = [];
+
+
+function createSanityObjects() {
+
+    // Evitar duplicar los objetos
+    if (sanityObjects.length > 0) return;
+
+    const definitions = [
+        {
+            name: 'Cristal de cordura',
+            type: 'crystal',
+            random: true,
+            area: 'inside'
+        },
+        {
+            name: 'Reloj antiguo',
+            type: 'clock',
+            random: true,
+            area: 'inside'
+        },
+        {
+            name: 'Amuleto perdido',
+            type: 'amulet',
+            random: true,
+            area: 'inside'
+        },
+        {
+            name: 'Llave del bosque',
+            type: 'key',
+            random: true,
+            area: 'outside'
+        }
+    ];
+
+    // ======================================
+    // POSICIONES ALEATORIAS
+    // ======================================
+
+    const insidePositions = [
+        // Planta baja
+        { x: -8, z: -7, y: 0 },
+        { x: -5, z: 0, y: 0 },
+        { x: -8, z: 7, y: 0 },
+        { x: 5, z: -7, y: 0 },
+        { x: 8, z: 0, y: 0 },
+        { x: 5, z: 7, y: 0 },
+
+        // Planta alta
+        { x: -8, z: -7, y: 4.15 },
+        { x: -5, z: 5, y: 4.15 },
+        { x: 8, z: -7, y: 4.15 },
+        { x: 5, z: 7, y: 4.15 }
+    ];
+
+    const outsidePositions = [
+        { x: -16, z: 12, y: 0 },
+        { x: -19, z: 4, y: 0 },
+        { x: -15, z: -12, y: 0 },
+        { x: 16, z: 12, y: 0 },
+        { x: 19, z: 3, y: 0 },
+        { x: 15, z: -12, y: 0 },
+        { x: 0, z: 17, y: 0 },
+        { x: 0, z: -16, y: 0 }
+    ];
+
+    function shufflePositions(positions) {
+
+        const shuffled = [...positions];
+
+        for (let i = shuffled.length - 1; i > 0; i--) {
+
+            const j = Math.floor(Math.random() * (i + 1));
+
+            [shuffled[i], shuffled[j]] =
+                [shuffled[j], shuffled[i]];
+
+        }
+
+        return shuffled;
+
+    }
+
+    const availableInside = shufflePositions(insidePositions);
+    const availableOutside = shufflePositions(outsidePositions);
+
+    let insideIndex = 0;
+    let outsideIndex = 0;
+
+    // ======================================
+    // MATERIALES
+    // ======================================
+
+    const glowMaterial = new THREE.MeshStandardMaterial({
+        color: 0x69eaff,
+        emissive: 0x16bfff,
+        emissiveIntensity: 2.5,
+        metalness: 0.35,
+        roughness: 0.25
+    });
+
+    const goldMaterial = new THREE.MeshStandardMaterial({
+        color: 0xffd36a,
+        emissive: 0xffa500,
+        emissiveIntensity: 2,
+        metalness: 0.7,
+        roughness: 0.25
+    });
+
+    // ======================================
+    // CREAR OBJETOS
+    // ======================================
+
+    definitions.forEach((data) => {
+
+        let position;
+
+        if (data.area === 'inside') {
+
+            position = availableInside[insideIndex++];
+
+        } else {
+
+            position = availableOutside[outsideIndex++];
+
+        }
+
+        const group = new THREE.Group();
+
+        group.name = data.name;
+
+        let mainMesh;
+
+        if (data.type === 'crystal') {
+
+            mainMesh = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.42, 0),
+                glowMaterial
+            );
+
+        } else if (data.type === 'clock') {
+
+            mainMesh = new THREE.Mesh(
+                new THREE.TorusGeometry(0.36, 0.09, 12, 32),
+                goldMaterial
+            );
+
+        } else if (data.type === 'amulet') {
+
+            mainMesh = new THREE.Mesh(
+                new THREE.DodecahedronGeometry(0.38, 0),
+                glowMaterial
+            );
+
+        } else {
+
+            mainMesh = new THREE.Mesh(
+                new THREE.TorusGeometry(0.28, 0.07, 10, 24),
+                goldMaterial
+            );
+
+        }
+
+        mainMesh.position.y = 0.85;
+        mainMesh.castShadow = true;
+
+        group.add(mainMesh);
+
+        // ANILLO LUMINOSO
+
+        const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(0.58, 0.025, 8, 40),
+            glowMaterial
+        );
+
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.85;
+
+        group.add(ring);
+
+        // LUZ
+
+        const light = new THREE.PointLight(
+            data.type === 'clock' || data.type === 'key'
+                ? 0xffb52e
+                : 0x28cfff,
+            2.5,
+            4
+        );
+
+        light.position.y = 0.9;
+
+        group.add(light);
+
+        // POSICIÓN ALEATORIA
+
+        group.position.set(
+            position.x,
+            position.y,
+            position.z
+        );
+
+        group.userData = {
+            collected: false,
+            name: data.name,
+            baseY: position.y,
+            mainMesh,
+            area: data.area
+        };
+
+        scene.add(group);
+
+        group.updateMatrixWorld(true);
+
+        // ACTUALIZAR COLISIÓN
+
+        const colliderBox = new THREE.Box3()
+            .setFromObject(group);
+
+        colliderBox.expandByScalar(0.08);
+
+        sanityObjects.push({
+            group,
+            colliderBox
+        });
+
+        console.log(
+            `${data.name} colocado en:`,
+            position,
+            data.area
+        );
+
+    });
+
+    console.log(
+        'Objetos especiales creados:',
+        sanityObjects.length
+    );
+
+}
+
+
+
+// ==========================================
+// RECOGER OBJETOS
+// ==========================================
+
+
+function updateSanityObjects(delta) {
+
+    if (!gameStarted || !playerRoot) return;
+
+    for (const item of sanityObjects) {
+
+        const object = item.group;
+
+        if (!object || object.userData.collected) continue;
+
+        // Movimiento flotante y giro
+        object.rotation.y += delta * 0.8;
+
+        object.position.y =
+            object.userData.baseY +
+            Math.sin(performance.now() * 0.002) * 0.10;
+
+        // Distancia horizontal
+        const dx = playerRoot.position.x - object.position.x;
+        const dz = playerRoot.position.z - object.position.z;
+
+        const distance = Math.sqrt(dx * dx + dz * dz);
+
+        // Diferencia de altura
+        const heightDifference = Math.abs(
+            playerRoot.position.y - object.userData.baseY
+        );
+
+        if (distance < 1.15 && heightDifference < 2) {
+            collectSanityObject(item);
+        }
+    }
+}
+
+
+
+// ==========================================
+// RECOLECCIÓN Y RECUPERACIÓN DE CORDURA
+// ==========================================
+
+function collectSanityObject(item) {
+
+    if (item.group.userData.collected) return;
+
+    item.group.userData.collected = true;
+
+    scene.remove(item.group);
+
+    collectedSanityObjects++;
+
+    sanity = Math.min(maxSanity, sanity + 25);
+
+    // Actualizar HUD
+    const sanityFill = document.getElementById('sanity-fill');
+    const sanityText = document.getElementById('sanity-text');
+    const objectsCounter = document.getElementById('objects-counter');
+
+    if (sanityFill) {
+        sanityFill.style.width = `${sanity}%`;
+    }
+
+    if (sanityText) {
+        sanityText.textContent = `${Math.round(sanity)}%`;
+    }
+
+    if (objectsCounter) {
+        objectsCounter.textContent =
+            `Objetos: ${collectedSanityObjects}/4`;
+    }
+
+    console.log(
+        `Objeto encontrado: ${item.group.userData.name}`
+    );
+
+    updateSanityHUD();
+
+}
+
+
+// ==========================================
+// CONTROL DE APARICIONES
+// ==========================================
+
+let ghostActive = false;
+let ghostTime = 0;
+let ghostCooldown = 0;
+let ghostBaseY = 0;
+
+let nextGhostIndex = 0;
+let activeGhostIndex = -1;
+
+// Controlar que el sonido se reproduzca una sola vez
+let ghostSoundPlayed = false;
+
+const ghostDuration = 6.5;
+
+// Controlar que cada aparición haga daño una sola vez
+let ghostDamageApplied = false;
+
+const ghostDamage = 15;
+const ghostDamageDistance = 4.5;
+
+// Primera aparición aleatoria
+let nextGhostTime = THREE.MathUtils.randFloat(2, 4);
+
+// ==========================================
+// BUSCAR UN LUGAR LIBRE PARA EL FANTASMA
+// ==========================================
+
+function findGhostSpawnPosition(activeGhost, direction) {
+
+    const right = new THREE.Vector3(1, 0, 0);
+    right.applyQuaternion(playerRoot.quaternion);
+
+    const distances = [2.5, 3, 3.5, 4, 4.5, 5];
+    const lateralOffsets = [
+        0,
+        -1,
+        1,
+        -1.5,
+        1.5,
+        -2,
+        2
+    ];
+
+    const ghostWidth = Math.max(activeGhost.scale.x, 0.8);
+    const ghostHeight = activeGhost.scale.y;
+
+    for (const distance of distances) {
+
+        for (const lateral of lateralOffsets) {
+
+            const candidate = playerRoot.position.clone();
+
+            candidate.addScaledVector(direction, distance);
+            candidate.addScaledVector(right, lateral);
+
+            // Caja aproximada que ocupa el fantasma
+            const ghostBox = new THREE.Box3(
+                new THREE.Vector3(
+                    candidate.x - ghostWidth / 2,
+                    candidate.y,
+                    candidate.z - 0.25
+                ),
+                new THREE.Vector3(
+                    candidate.x + ghostWidth / 2,
+                    candidate.y + ghostHeight,
+                    candidate.z + 0.25
+                )
+            );
+
+            let blocked = false;
+
+            // Revisar paredes
+            for (const collider of houseColliders) {
+
+                if (collider.box && ghostBox.intersectsBox(collider.box)) {
+                    blocked = true;
+                    break;
+                }
+
+            }
+
+            if (blocked) continue;
+
+            // Revisar árboles
+            for (const treeBox of treeColliders) {
+
+                if (treeBox && ghostBox.intersectsBox(treeBox)) {
+                    blocked = true;
+                    break;
+                }
+
+            }
+
+            if (blocked) continue;
+
+            // Revisar muebles y objetos 3D
+            for (const object of updatePhysicalObjects.objects) {
+
+                if (!object.visualGroup) continue;
+
+                const objectBox = new THREE.Box3()
+                    .setFromObject(object.visualGroup);
+
+                if (!objectBox.isEmpty() && ghostBox.intersectsBox(objectBox)) {
+                    blocked = true;
+                    break;
+                }
+
+            }
+
+            // Si no hay obstáculos, usar esta posición
+            if (!blocked) {
+                return candidate;
+            }
+
+        }
+
+    }
+
+    // No se encontró un espacio libre
+    return null;
+
+}
+
+// ==========================================
+// DETECTAR SI EL FANTASMA ES VISIBLE
+// ==========================================
+
+function isGhostInFrontOfCamera(ghostObject) {
+
+    camera.updateMatrixWorld(true);
+    ghostObject.updateMatrixWorld(true);
+
+    // Obtener la posición GLOBAL de la cámara
+    const cameraPosition = new THREE.Vector3();
+    camera.getWorldPosition(cameraPosition);
+
+    // Obtener la posición GLOBAL del fantasma
+    const ghostPosition = new THREE.Vector3();
+    ghostObject.getWorldPosition(ghostPosition);
+
+    // Dirección hacia donde mira la cámara
+    const cameraDirection = new THREE.Vector3();
+    camera.getWorldDirection(cameraDirection);
+
+    // Dirección desde la cámara hacia el fantasma
+    const directionToGhost = new THREE.Vector3()
+        .subVectors(ghostPosition, cameraPosition);
+
+    const distance = directionToGhost.length();
+
+    directionToGhost.normalize();
+
+    // Comprobar que el fantasma esté delante
+    const dot = cameraDirection.dot(directionToGhost);
+
+    if (dot < 0.65) return false;
+
+    // En computadora comprobar que esté dentro de pantalla
+    if (!renderer.xr.isPresenting) {
+
+        const projectedPosition = ghostPosition.clone();
+
+        projectedPosition.project(camera);
+
+        if (
+            projectedPosition.z < -1 ||
+            projectedPosition.z > 1 ||
+            Math.abs(projectedPosition.x) > 1 ||
+            Math.abs(projectedPosition.y) > 1
+        ) {
+            return false;
+        }
+
+    }
+
+    // Comprobar que ninguna pared lo esté ocultando
+    const ray = new THREE.Ray(
+        cameraPosition.clone(),
+        directionToGhost.clone()
+    );
+
+    for (const collider of houseColliders) {
+
+        if (!collider.box || collider.box.isEmpty()) continue;
+
+        const intersection = ray.intersectBox(
+            collider.box,
+            new THREE.Vector3()
+        );
+
+        if (!intersection) continue;
+
+        const wallDistance = cameraPosition.distanceTo(intersection);
+
+        if (wallDistance < distance - 0.2) {
+            return false;
+        }
+
+    }
+
+    return true;
+}
+function spawnGhost() {
+
+    if (!playerRoot || ghostActive) return;
+
+    // Esperar a que las tres imágenes estén cargadas
+    if (loadedGhosts < 3) {
+        console.log('Esperando a que carguen los tres fantasmas...');
+        return;
+    }
+
+    // Obtener los fantasmas que se cargaron correctamente
+    const availableGhosts = ghostModels
+        .map((model, index) => model ? index : -1)
+        .filter(index => index !== -1);
+
+    if (availableGhosts.length === 0) return;
+
+    // Seleccionar el siguiente fantasma en orden
+    const selectedIndex =
+        availableGhosts[nextGhostIndex % availableGhosts.length];
+
+    const activeGhost = ghostModels[selectedIndex];
+
+    // Dirección hacia adelante del jugador
+    const direction = new THREE.Vector3(0, 0, 1);
+    direction.applyQuaternion(playerRoot.quaternion);
+
+    // Buscar una posición sin obstáculos
+    const spawnPosition = findGhostSpawnPosition(
+        activeGhost,
+        direction
+    );
+
+    // Si no hay espacio, intentar nuevamente después
+    if (!spawnPosition) {
+        console.log('No se encontró espacio libre para el fantasma');
+        return;
+    }
+
+    // Avanzar al siguiente fantasma
+    nextGhostIndex =
+        (nextGhostIndex + 1) % availableGhosts.length;
+
+    activeGhostIndex = selectedIndex;
+
+    // Ocultar los otros fantasmas
+    ghostModels.forEach((model, index) => {
+
+        if (model) {
+            model.visible = index === selectedIndex;
+        }
+
+    });
+
+    // Reiniciar la transparencia
+    activeGhost.material.opacity = 0;
+
+    // Colocar el fantasma
+    ghost.position.copy(spawnPosition);
+
+    ghostBaseY = ghost.position.y;
+
+    // Reiniciar el control del sonido
+    ghostSoundPlayed = false;
+
+    // Permitir que la nueva aparición pueda hacer daño
+    ghostDamageApplied = false;
+
+    // Mantener el fantasma vertical
+    ghost.rotation.set(0, 0, 0);
+
+    // Mostrar el fantasma
+    ghost.visible = true;
+
+    ghostActive = true;
+
+    ghostTime = 0;
+
+    console.log(
+        `¡Apareció el fantasma ${selectedIndex + 1}!`
+    );
+
+}
+
+// ==========================================
+// ACTUALIZAR FANTASMAS
+// ==========================================
+
+function updateGhost(delta) {
+
+    if (!gameStarted || gameFinished || !playerRoot) return;
+
+    // Esperar la siguiente aparición
+    if (!ghostActive) {
+
+        ghostCooldown += delta;
+
+        if (ghostCooldown >= nextGhostTime) {
+
+            spawnGhost();
+
+            ghostCooldown = 0;
+
+            nextGhostTime = THREE.MathUtils.randFloat(5, 9);
+
+        }
+
+        return;
+    }
+
+    const activeGhost = ghostModels[activeGhostIndex];
+
+    if (!activeGhost) return;
+
+    ghostTime += delta;
+
+    // ======================================
+    // ORIENTACIÓN HACIA LA CÁMARA
+    // ======================================
+
+    ghost.rotation.set(0, 0, 0);
+
+    // La imagen individual siempre mira hacia la cámara
+    activeGhost.quaternion.copy(camera.quaternion);
+
+    // ======================================
+    // APARICIÓN GRADUAL
+    // ======================================
+
+    if (ghostTime < 1.1) {
+
+        activeGhost.material.opacity =
+            (ghostTime / 1.1) * 0.85;
+
+    }
+
+    // ======================================
+    // MOVIMIENTO MUY LIGERO
+    // ======================================
+
+    ghost.position.y =
+        ghostBaseY + Math.sin(ghostTime * 1.5) * 0.035;
+
+    // ======================================
+    // SONIDO CUANDO ENTRA EN LA CÁMARA
+    // ======================================
+
+    if (
+        !ghostSoundPlayed &&
+        activeGhost.material.opacity > 0.25 &&
+        isGhostInFrontOfCamera(activeGhost)
+    ) {
+
+        playGhostSound(activeGhostIndex).then((played) => {
+
+            if (played) {
+
+                ghostSoundPlayed = true;
+
+                console.log(
+                    `Sonido del fantasma ${activeGhostIndex + 1}`
+                );
+
+            }
+
+        });
+
+    }
+
+    // ======================================
+    // DAÑO DE CORDURA POR FANTASMAS
+    // ======================================
+
+    if (
+        !ghostDamageApplied &&
+        activeGhost.material.opacity > 0.25 &&
+        isGhostInFrontOfCamera(activeGhost)
+    ) {
+
+        const ghostPosition = new THREE.Vector3();
+
+        activeGhost.getWorldPosition(ghostPosition);
+
+        const distanceToPlayer = playerRoot.position.distanceTo(
+            ghostPosition
+        );
+
+        if (distanceToPlayer <= ghostDamageDistance) {
+
+            sanity = Math.max(
+                0,
+                sanity - ghostDamage
+            );
+
+            ghostDamageApplied = true;
+
+            updateSanityHUD();
+
+            console.log(
+                `¡El fantasma te afectó! Cordura: ${sanity}%`
+            );
+
+        }
+
+    }
+
+    // ======================================
+    // DESAPARICIÓN GRADUAL
+    // ======================================
+
+    if (ghostTime > ghostDuration - 1.1) {
+
+        activeGhost.material.opacity =
+            ((ghostDuration - ghostTime) / 1.1) * 0.85;
+
+    }
+
+    // ======================================
+    // TERMINAR APARICIÓN
+    // ======================================
+
+    if (ghostTime >= ghostDuration) {
+
+        ghost.visible = false;
+
+        activeGhost.visible = false;
+
+        activeGhost.material.opacity = 0;
+
+        ghostActive = false;
+
+        activeGhostIndex = -1;
+
+        ghostSoundPlayed = false;
+
+        console.log('El fantasma desapareció');
+
+    }
+
+}
+
+console.log('Sistema de fantasmas con imágenes preparado');
+
+
+
+
+// ==========================================
+// INICIO Y PANTALLA DE INSTRUCCIONES
 // ==========================================
 
 const startForm = document.getElementById('startForm');
+
+const instructionsScreen =
+    document.getElementById('instructionsScreen');
+
+const backToSelection =
+    document.getElementById('backToSelection');
+
+const beginGame =
+    document.getElementById('beginGame');
+
+let gameHUD = null;
+
+
+// ==========================================
+// HUD COMPLETO PARA META QUEST 3
+// ==========================================
+
+let vrSanityHUD;
+let vrSanityTexture;
+let vrSanityCanvas;
+let vrSanityContext;
+
+function createVRSanityHUD() {
+
+    vrSanityHUD = new THREE.Group();
+    vrSanityHUD.name = 'VRGameHUD';
+
+    // Canvas donde se dibuja todo el HUD
+    vrSanityCanvas = document.createElement('canvas');
+
+    vrSanityCanvas.width = 512;
+    vrSanityCanvas.height = 288;
+
+    vrSanityContext = vrSanityCanvas.getContext('2d');
+
+    vrSanityTexture = new THREE.CanvasTexture(vrSanityCanvas);
+
+    vrSanityTexture.colorSpace = THREE.SRGBColorSpace;
+
+    // Material transparente
+    const material = new THREE.MeshBasicMaterial({
+        map: vrSanityTexture,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+        toneMapped: false,
+        side: THREE.DoubleSide
+    });
+
+    // Plano completo del HUD
+    const geometry = new THREE.PlaneGeometry(0.90, 0.506);
+
+    const hudPlane = new THREE.Mesh(
+        geometry,
+        material
+    );
+
+    hudPlane.renderOrder = 999;
+
+    vrSanityHUD.add(hudPlane);
+
+    // Posición superior izquierda de la vista
+    vrSanityHUD.position.set(
+        -0.36,
+        0.34,
+        -1.2
+    );
+
+    camera.add(vrSanityHUD);
+
+    vrSanityHUD.visible = false;
+
+    updateVRSanityHUD();
+
+    console.log('HUD completo de realidad virtual creado');
+
+}
+
+// ==========================================
+// DIBUJAR CORDURA, TIEMPO Y OBJETOS
+// ==========================================
+
+function updateVRSanityHUD() {
+
+    if (!vrSanityContext || !vrSanityTexture) return;
+
+    const ctx = vrSanityContext;
+
+    const width = 512;
+    const height = 288;
+
+    ctx.clearRect(0, 0, width, height);
+
+    // ======================================
+    // CORDURA
+    // ======================================
+
+    ctx.font = 'bold 20px Arial';
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'left';
+
+    ctx.fillText('Cordura', 52, 55);
+
+    // Fondo de la barra
+    ctx.fillStyle = '#333333';
+
+    ctx.beginPath();
+    ctx.roundRect(52, 82, 286, 14, 7);
+    ctx.fill();
+
+    // Porcentaje de cordura
+    const percentage = THREE.MathUtils.clamp(
+        sanity / maxSanity,
+        0,
+        1
+    );
+
+    // Color de la barra
+    if (percentage > 0.5) {
+        ctx.fillStyle = '#65bd78';
+    } else if (percentage > 0.25) {
+        ctx.fillStyle = '#ffb52e';
+    } else {
+        ctx.fillStyle = '#ff3333';
+    }
+
+    // Relleno
+    if (percentage > 0) {
+
+        ctx.beginPath();
+
+        ctx.roundRect(
+            52,
+            82,
+            286 * percentage,
+            14,
+            7
+        );
+
+        ctx.fill();
+
+    }
+
+    // Porcentaje numérico
+    ctx.font = 'bold 17px Arial';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ffffff';
+
+    ctx.fillText(
+        `${Math.round(sanity)}%`,
+        338,
+        126
+    );
+
+    // ======================================
+    // TEMPORIZADOR
+    // ======================================
+
+    const remainingTime = Math.max(
+        0,
+        totalGameTime - gameTime
+    );
+
+    const minutes = Math.floor(remainingTime / 60);
+
+    const seconds = Math.floor(remainingTime % 60);
+
+    const timeText =
+        `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+    ctx.font = 'bold 42px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+
+    ctx.fillText(timeText, 52, 190);
+
+    // ======================================
+    // CONTADOR DE OBJETOS
+    // ======================================
+
+    // Línea verde vertical
+    ctx.fillStyle = '#65bd78';
+
+    ctx.fillRect(
+        52,
+        207,
+        4,
+        48
+    );
+
+    // Texto de objetos encontrados
+    ctx.font = 'bold 19px Arial';
+    ctx.fillStyle = '#ffffff';
+
+    ctx.fillText(
+        `Objetos: ${collectedSanityObjects}/${totalSanityObjects}`,
+        72,
+        239
+    );
+
+    // Actualizar textura
+    vrSanityTexture.needsUpdate = true;
+
+}
+
+
+
+// ==========================================
+// PRIMER PASO: MOSTRAR INSTRUCCIONES
+// ==========================================
 
 if (startForm) {
 
@@ -997,31 +2439,86 @@ if (startForm) {
 
         }
 
-        if (playerTag) {
+        // Ocultar selección de personaje
+        characterScreen.hidden = true;
 
-            playerTag.textContent = `JUGADOR: ${playerName}`;
-            playerTag.hidden = false;
-
-        }
-
-
-        loadCharacter();
-
-        if (characterScreen) {
-
-            characterScreen.classList.add('hidden');
-
-            setTimeout(() => {
-
-                characterScreen.style.display = 'none';
-
-            }, 850);
-
-        }
+        // Mostrar instrucciones
+        instructionsScreen.hidden = false;
 
     });
 
 }
+
+
+// ==========================================
+// VOLVER A SELECCIÓN DE PERSONAJE
+// ==========================================
+
+if (backToSelection) {
+
+    backToSelection.addEventListener('click', () => {
+
+        instructionsScreen.hidden = true;
+
+        characterScreen.hidden = false;
+
+    });
+
+}
+
+
+// ==========================================
+// SEGUNDO PASO: COMENZAR PARTIDA
+// ==========================================
+
+if (beginGame) {
+
+    beginGame.addEventListener('click', () => {
+
+        // Evitar iniciar dos veces
+        if (gameStarted) return;
+
+        // Ocultar instrucciones
+        instructionsScreen.hidden = true;
+
+        // Mostrar nombre del jugador
+        if (playerTag) {
+
+            playerTag.textContent =
+                `JUGADOR: ${playerName}`;
+
+            playerTag.hidden = false;
+
+        }
+
+        // Crear HUD
+        gameHUD = createGameHUD();
+
+        // Crear HUD de realidad virtual
+        if (!vrSanityHUD) {
+            createVRSanityHUD();
+        }
+
+        updateVRSanityHUD();
+
+        // Se mostrará únicamente al entrar en VR.
+        vrSanityHUD.visible = false;
+
+        // Activar partida
+        gameStarted = true;
+
+        // Crear objetos de cordura
+        createSanityObjects();
+
+        // Cargar personaje seleccionado
+        loadCharacter();
+
+        console.log('THE LAST NIGHT: PARTIDA INICIADA');
+
+    });
+
+}
+
 
 
 // ==========================================
@@ -1123,9 +2620,10 @@ function loadCharacter() {
             playerRoot.position.set(0, 0, -6.8);
 
             scene.add(playerRoot);
+            vrButton.style.display = '';
 
+            // POSICIÓN INICIAL DE ROTACIÓN
             targetRotationY = playerRoot.rotation.y;
-
             groundY = playerRoot.position.y;
 
             // ALTURA REAL
@@ -1165,7 +2663,6 @@ function loadCharacter() {
             });
 
             // ACTUALIZAR CÁMARA
-            updateCamera();
             console.timeEnd('TIEMPO TOTAL INICIO');
 
             showStatus('¡Partida iniciada!');
@@ -1222,7 +2719,7 @@ function loadAnimations() {
 
         loader.load(
 
-            `models/animations/${name}.fbx`,
+            `${import.meta.env.BASE_URL}models/animations/${name}.fbx`,
 
             (fbx) => {
 
@@ -1299,33 +2796,47 @@ function loadAnimations() {
 
                 }
 
+                
                 const action = mixer.clipAction(clip);
+
+                // ==========================================
+                // CONFIGURAR TIPO DE REPETICIÓN
+                // ==========================================
 
                 if (name === 'Jump' || name === 'Hurt') {
 
+                    // Animaciones de una sola ejecución
                     action.setLoop(THREE.LoopOnce, 1);
+                    action.clampWhenFinished = true;
+
+                } else {
+
+                    // Animaciones continuas
+                    action.setLoop(THREE.LoopRepeat, Infinity);
+                    action.clampWhenFinished = false;
+
+                }
+
+                // ==========================================
+                // MOSTRAR TRACKS DE MOVIMIENTO
+                // ==========================================
+
                 if (
                     name === 'Walking' ||
                     name === 'Running' ||
                     name === 'Slow'
                 ) {
-                    action.setLoop(THREE.LoopRepeat, Infinity);
-                    action.clampWhenFinished = false;
-                }
 
-                    action.clampWhenFinished = true;
-
-                } else {
-
-                    action.setLoop(THREE.LoopRepeat);
-
-                }
-
-                if (name === 'Walking' || name === 'Running' || name === 'Slow') {
-                    console.log(`Tracks de ${name}:`,
+                    console.log(
+                        `Tracks de ${name}:`,
                         clip.tracks.map(track => track.name)
                     );
+
                 }
+
+                // ==========================================
+                // GUARDAR ANIMACIÓN
+                // ==========================================
 
                 animations[name] = action;
 
@@ -1333,11 +2844,19 @@ function loadAnimations() {
 
                 console.log(`Animación cargada: ${name}`);
 
+                // ==========================================
+                // INICIAR ANIMACIÓN IDLE
+                // ==========================================
+
                 if (name === 'Idle' && !currentAnimation) {
 
                     playAnimation('Idle');
 
                 }
+
+                // ==========================================
+                // ACTUALIZAR ESTADO DE CARGA
+                // ==========================================
 
                 showStatus(
                     `Animaciones cargadas: ${loadedAnimations}/${animationNames.length}`
@@ -1345,36 +2864,43 @@ function loadAnimations() {
 
                 if (loadedAnimations === animationNames.length) {
 
-                animationsLoading = false;
-                animationsLoaded = true;
-
-                console.timeEnd('TIEMPO ANIMACIONES');
-
-                showStatus('Personaje y animaciones listos');
-
-            }
-
-            },
-
-            undefined,
-
-            (error) => {
-                console.error(`Error cargando animación ${name}:`, error);
-
-                loadedAnimations++;
-
-                if (loadedAnimations === animationNames.length) {
                     animationsLoading = false;
                     animationsLoaded = true;
+
                     console.timeEnd('TIEMPO ANIMACIONES');
+
                     showStatus('Personaje y animaciones listos');
+
                 }
-            }
-        );
 
-    });
+                },
 
-}
+                undefined,
+
+                (error) => {
+
+                    console.error(`Error cargando animación ${name}:`, error);
+
+                    loadedAnimations++;
+
+                    if (loadedAnimations === animationNames.length) {
+
+                        animationsLoading = false;
+                        animationsLoaded = true;
+
+                        console.timeEnd('TIEMPO ANIMACIONES');
+
+                        showStatus('Personaje y animaciones listos');
+
+                    }
+
+                }
+
+                );
+
+                });
+
+                }
 
 // ==========================================
 // REPRODUCIR ANIMACIONES CON TRANSICIONES
@@ -1461,24 +2987,122 @@ function updateMovementAnimation() {
 // CAMBIAR CÁMARA
 // ==========================================
 
+
+function updateCamera(delta = 1 / 60) {
+
+    if (!playerRoot || !character) return;
+
+    const playerPosition = playerRoot.position.clone();
+
+    const playerQuaternion = new THREE.Quaternion();
+    playerRoot.getWorldQuaternion(playerQuaternion);
+
+    let desiredPosition;
+    let desiredTarget;
+
+    if (cameraMode === 'third') {
+
+        character.visible = true;
+
+        desiredTarget = playerPosition.clone();
+        desiredTarget.y += cameraLookHeight;
+
+        const offset = new THREE.Vector3(
+            0,
+            cameraHeight,
+            -cameraDistance
+        );
+
+        offset.applyQuaternion(playerQuaternion);
+
+        const idealPosition = playerPosition.clone().add(offset);
+
+        const direction = new THREE.Vector3()
+            .subVectors(idealPosition, desiredTarget)
+            .normalize();
+
+        const desiredDistance = desiredTarget.distanceTo(idealPosition);
+
+        const safeDistance = getCameraSafeDistance(
+            desiredTarget,
+            direction,
+            desiredDistance
+        );
+
+        desiredPosition = desiredTarget.clone().addScaledVector(
+            direction,
+            safeDistance
+        );
+
+    } else {
+
+        character.visible = false;
+
+        desiredPosition = playerPosition.clone();
+        desiredPosition.y += characterHeight * 0.88;
+
+        const forward = new THREE.Vector3(0, 0, 1);
+        forward.applyQuaternion(playerQuaternion);
+
+        desiredTarget = desiredPosition.clone()
+            .addScaledVector(forward, 5);
+
+    }
+
+    // Primera colocación de cámara
+    if (!cameraInitialized) {
+
+        cameraSmoothPosition.copy(desiredPosition);
+        cameraSmoothTarget.copy(desiredTarget);
+
+        cameraInitialized = true;
+
+    } else {
+
+        // Suavizar movimiento y orientación
+        const smooth = 1 - Math.exp(
+            -cameraSmoothFactor * delta
+        );
+
+        cameraSmoothPosition.lerp(
+            desiredPosition,
+            smooth
+        );
+
+        cameraSmoothTarget.lerp(
+            desiredTarget,
+            smooth
+        );
+
+    }
+
+    camera.position.copy(cameraSmoothPosition);
+    camera.lookAt(cameraSmoothTarget);
+
+}
+
+// ==========================================
+// CAMBIAR CÁMARA
+// ==========================================
+
 function toggleCamera() {
 
-    if (!playerRoot) return;
+    if (!playerRoot || !character) return;
 
     cameraMode =
         cameraMode === 'third' ? 'first' : 'third';
 
-    updateCamera();
+    // Reiniciar suavizado para evitar movimientos bruscos
+    cameraInitialized = false;
 
-    console.log('Cámara:', cameraMode);
+    updateCamera(1 / 60);
 
-}
-
-const cameraButton = document.getElementById('toggleCamera');
-
-if (cameraButton) {
-
-    cameraButton.addEventListener('click', toggleCamera);
+    console.log(
+        'Cámara:',
+        cameraMode === 'third'
+            ? 'Tercera persona'
+            : 'Primera persona'
+    );
 
 }
 
@@ -1549,6 +3173,186 @@ document.querySelectorAll('[data-animation]').forEach((button) => {
 
 });
 
+
+// ==========================================
+// CONTROLES META QUEST 3 - WEBXR
+// ==========================================
+
+const vrControls = {
+    forward: false,
+    backward: false,
+    turnLeft: false,
+    turnRight: false,
+    jump: false,
+    flashlight: false
+};
+
+const vrDeadZone = 0.30;
+const vrTurnSpeed = 1.2;
+
+let previousVRJump = false;
+let previousVRFlashlight = false;
+let previousVRCamera = false;
+
+// Detectar los mandos conectados
+function updateVRControls(delta) {
+
+    if (!renderer.xr.isPresenting) {
+
+        Object.keys(vrControls).forEach(key => {
+            vrControls[key] = false;
+        });
+
+        previousVRJump = false;
+        previousVRFlashlight = false;
+
+        return;
+    }
+
+    const session = renderer.xr.getSession();
+
+    if (!session) return;
+
+    const inputSources = session.inputSources;
+
+    let leftController = null;
+    let rightController = null;
+
+    for (const source of inputSources) {
+
+        if (source.handedness === 'left') {
+            leftController = source;
+        }
+
+        if (source.handedness === 'right') {
+            rightController = source;
+        }
+
+    }
+
+    // ======================================
+    // PALANCA IZQUIERDA
+    // ======================================
+
+    let axisX = 0;
+    let axisY = 0;
+
+    if (leftController?.gamepad) {
+
+        const axes = leftController.gamepad.axes;
+
+        console.log(
+            'JOYSTICK IZQUIERDO:',
+            Array.from(axes)
+        );
+
+        // Lectura de los ejes del joystick izquierdo
+        axisX = axes[2] ?? 0;
+        axisY = -(axes[3] ?? 0);
+
+        // Zona muerta
+        axisX = Math.abs(axisX) > vrDeadZone ? axisX : 0;
+        axisY = Math.abs(axisY) > vrDeadZone ? axisY : 0;
+    }
+
+        // Movimiento hacia delante y atrás
+        vrControls.forward = axisY < -vrDeadZone;
+        vrControls.backward = axisY > vrDeadZone;
+
+        // Giro del personaje
+        vrControls.turnLeft = axisX < -vrDeadZone;
+        vrControls.turnRight = axisX > vrDeadZone;
+
+    // ======================================
+    // CAMBIAR VISTA - BOTÓN X DEL CONTROL IZQUIERDO
+    // ======================================
+
+    let cameraPressed = false;
+
+    if (leftController?.gamepad) {
+        cameraPressed = leftController.gamepad.buttons[4]?.pressed || false;
+    }
+
+    if (
+        cameraPressed &&
+        !previousVRCamera &&
+        playerRoot &&
+        character
+    ) {
+        cameraMode = cameraMode === 'third' ? 'first' : 'third';
+        character.visible = cameraMode === 'third';
+
+        console.log(
+            'Cámara VR:',
+            cameraMode === 'third' ? 'Tercera persona' : 'Primera persona'
+        );
+    }
+
+    previousVRCamera = cameraPressed;
+
+    // ======================================
+    // BOTONES DEL CONTROL DERECHO
+    // ======================================
+
+    let jumpPressed = false;
+    let flashlightPressed = false;
+
+    if (rightController?.gamepad) {
+
+        const buttons = rightController.gamepad.buttons;
+
+        // A = botón 4
+        // B = botón 5
+        jumpPressed = buttons[4]?.pressed || false;
+        flashlightPressed = buttons[5]?.pressed || false;
+
+    }
+
+    vrControls.jump = jumpPressed;
+    vrControls.flashlight = flashlightPressed;
+
+    // ======================================
+    // SALTO - SOLO AL PRESIONAR
+    // ======================================
+
+    if (
+        jumpPressed &&
+        !previousVRJump &&
+        playerRoot &&
+        !isJumping &&
+        !isHurt
+    ) {
+
+        manualAnimation = false;
+
+        isJumping = true;
+        verticalVelocity = jumpForce;
+
+        playAnimation('Jump');
+
+    }
+
+    previousVRJump = jumpPressed;
+
+    // ======================================
+    // LINTERNA - SOLO AL PRESIONAR
+    // ======================================
+
+    if (
+        flashlightPressed &&
+        !previousVRFlashlight &&
+        playerRoot
+    ) {
+
+        toggleFlashlight();
+
+    }
+
+    previousVRFlashlight = flashlightPressed;
+
+}
+
+
 // ==========================================
 // CONTROLES DE TECLADO
 // ==========================================
@@ -1570,6 +3374,17 @@ window.addEventListener('keydown', (event) => {
     keys[event.code] = true;
 
     if (event.repeat) return;
+
+    // ENCENDER Y APAGAR LINTERNA
+if (
+    event.code === 'KeyF' &&
+    playerRoot &&
+    document.activeElement !== playerNameInput
+) {
+
+    toggleFlashlight();
+
+}
 
     // GIRO DE 90 GRADOS
     if (event.code === 'ArrowLeft') {
@@ -1811,21 +3626,23 @@ function updateStairs(previousPosition) {
     return true;
 }
 
+
+
+
 // ==========================================
 // MOVIMIENTO DEL JUGADOR
 // ==========================================
 
 function updateMovement(delta) {
 
-    if (!playerRoot || isHurt) return;
+    if (!gameStarted || gameFinished || !playerRoot || isHurt) return;
 
-    const forward = keys['ArrowUp'];
-    const backward = keys['ArrowDown'];
-
+    const forward = keys['ArrowUp'] || vrControls.forward;
+    const backward = !forward && (
+        keys['ArrowDown'] || vrControls.backward
+    );
     isMoving = forward || backward;
-
     isMovingBackward = backward && !forward;
-
     isRunning = forward && (
         keys['ShiftLeft'] ||
         keys['ShiftRight']
@@ -1837,10 +3654,25 @@ function updateMovement(delta) {
 
     }
 
+    
     // ======================================
     // ROTACIÓN DEL PERSONAJE
     // ======================================
 
+    // GIRO CON LA PALANCA VR
+    if (renderer.xr.isPresenting) {
+
+        if (vrControls.turnLeft) {
+            targetRotationY += vrTurnSpeed * delta;
+        }
+
+        if (vrControls.turnRight) {
+            targetRotationY -= vrTurnSpeed * delta;
+        }
+
+    }
+
+    // GIRO SUAVE COMPARTIDO POR TECLADO Y VR
     const angleDifference = Math.atan2(
         Math.sin(targetRotationY - playerRoot.rotation.y),
         Math.cos(targetRotationY - playerRoot.rotation.y)
@@ -1853,6 +3685,7 @@ function updateMovement(delta) {
         -rotationStep,
         rotationStep
     );
+
 
     // ======================================
     // MOVIMIENTO
@@ -2093,12 +3926,8 @@ function updateJump(delta) {
 // ==========================================
 // BUCLE PRINCIPAL
 // ==========================================
-
 const clock = new THREE.Clock();
-
 function animate() {
-
-    requestAnimationFrame(animate);
 
     const delta = Math.min(clock.getDelta(), 0.05);
 
@@ -2106,24 +3935,87 @@ function animate() {
         mixer.update(delta);
     }
 
+    // Leer los controles de Meta Quest 3
+    updateVRControls(delta);
+
+    // Mostrar HUD solamente dentro de las gafas
+    if (vrSanityHUD) {
+
+        vrSanityHUD.visible =
+            gameStarted &&
+            !gameFinished &&
+            renderer.xr.isPresenting;
+
+    }
+
+    // Movimiento del personaje (teclado y VR)
     updateMovement(delta);
+    updateSanityObjects(delta);
+    // Actualizar temporizador y condiciones de victoria/derrota
+    updateGameSystems(delta);
+    // Sincronizar el HUD de realidad virtual
+    updateVRSanityHUD();
+    updateJump(delta);
+
+    // La cámara de escritorio solo se actualiza fuera de VR
+    if (playerRoot) {
+
+    if (renderer.xr.isPresenting) {
+
+        // El visor acompaña la posición del jugador
+        vrCameraRig.position.copy(playerRoot.position);
+        vrCameraRig.rotation.y = playerRoot.rotation.y;
+
+        if (cameraMode === 'first') {
+
+            // Primera persona
+            camera.position.set(
+                0,
+                characterHeight * 0.88,
+                0
+            );
+
+            if (character) {
+                character.visible = false;
+            }
+
+        } else {
+
+            // Tercera persona
+            camera.position.set(
+                0,
+                1.25,
+                -2.5
+            );
+
+            if (character) {
+                character.visible = true;
+            }
+        }
+
+    } else {
+
+        updateCamera(delta);
+
+    }
+
+    updateFlashlight();
+}
 
     updateDynamicFog();
 
-    updateJump(delta);
-
-    if (playerRoot) {
-        updateCamera();
-    }
+    // Actualizar fantasmas
+    updateGhost(delta);
 
     physicsWorld.step();
+
     updatePhysicalObjects();
 
     renderer.render(scene, camera);
-
 }
 
-animate();
+renderer.setAnimationLoop(animate);
+
 
 // ==========================================
 // ACTUALIZAR NIEBLA SEGÚN DISTANCIA DE LA CASA

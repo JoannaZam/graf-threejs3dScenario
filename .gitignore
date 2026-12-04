@@ -1,3 +1,5 @@
 node_modules/
 dist/
 models/characters/hombre_original_backup.fbx
+
+cloudflared.exe
