@@ -372,33 +372,36 @@
     </div>
 
     <!-- ESCENARIO 3D -->
-<!-- ==========================================
-     PANTALLA FINAL: GANAR O PERDER
-========================================== -->
 
-<section id="gameResultScreen" hidden>
 
-    <div class="game-result-content">
+    <!-- ==========================================
+         PANTALLA DE VICTORIA Y DERROTA
+    ========================================== -->
 
-        <h1 id="gameResultTitle">
-            FIN DE LA PARTIDA
-        </h1>
+    <section id="gameResultScreen" hidden>
 
-        <p id="gameResultMessage">
-            Tu cordura llegó a cero.
-        </p>
+        <div class="game-result-container">
 
-        <p id="gameResultObjects">
-            Objetos encontrados: 0/4
-        </p>
+            <h1 id="resultTitle">
+                FIN DE LA PARTIDA
+            </h1>
 
-        <button id="restartGameButton" type="button">
-            VOLVER A JUGAR
-        </button>
+            <p id="resultMessage">
+                Tu cordura llegó a cero.
+            </p>
 
-    </div>
+            <p id="resultObjects">
+                Objetos encontrados: 0/4
+            </p>
 
-</section>
+            <button id="restartGame" type="button">
+                VOLVER A JUGAR
+            </button>
+
+        </div>
+
+    </section>
+
 
 
     <script type="module" src="./main.js"></script>
