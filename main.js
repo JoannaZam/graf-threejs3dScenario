@@ -275,7 +275,7 @@ document.body.appendChild(renderer.domElement);
 const vrButton = VRButton.createButton(renderer);
 document.body.appendChild(vrButton);
 
-vrButton.style.display = 'none';
+vrButton.style.display = '';
 
 // ==========================================
 // HDRI - BOSQUE NOCTURNO
